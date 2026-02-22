@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>注册 - 糖尿病健康管理软件</title>
+    
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- 配置 Tailwind 主题颜色 - 保持与主页面一致 -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#f0fdfa',
+                            100: '#ccfbf1',
+                            600: '#0d9488', // Teal-600
+                            700: '#0f766e', // Teal-700
+                        }
+                    },
+                    animation: {
+                        'fade-in-up': 'fadeInUp 0.5s ease-out forwards',
+                    },
+                    keyframes: {
+                        fadeInUp: {
+                            '0%': { opacity: '0', transform: 'translateY(10px)' },
+                            '100%': { opacity: '1', transform: 'translateY(0)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- 引入图标库 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- 引入 Vue -->
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: #f9fafb;
+            margin: 0;
+            padding: 0;
+        }
+
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #9ca3af; }
+
+        .card-shadow {
+            background: white;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 10px 15px -3px rgba(0, 0, 0, 0.05);
+            border: 1px solid #e5e7eb;
+            transition: all 0.3s ease;
+        }
+        
+        .deep-input-box {
+            background: white;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 10px 15px -3px rgba(0, 0, 0, 0.05);
+            border: 1px solid #e5e7eb;
+            transition: all 0.3s ease;
+        }
+        .deep-input-box:focus-within {
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+            border-color: #9ca3af;
+        }
+    </style>
+</head>
+<body>
+<div id="app" class="min-h-screen bg-gray-50 text-gray-800 flex flex-col">
+    
+    <!-- 页面头部 -->
+    <header class="sticky top-0 z-30 bg-white border-b border-gray-200 shadow-sm">
+        <div class="container mx-auto px-4 py-3 flex items-center space-x-4">
+            <button @click="goBack" class="p-2 rounded-full hover:bg-gray-100 text-gray-600 transition-colors">
+                <i class="fas fa-arrow-left"></i>
+            </button>
+            <h1 class="text-xl font-bold text-gray-800">注册</h1>
+        </div>
+    </header>
+
+    <!-- 主内容区域 -->
+    <main class="flex-1 flex items-center justify-center p-4">
+        <div class="w-full max-w-md card-shadow rounded-2xl p-8 animate-fade-in-up">
+            <!-- Logo 和标题 -->
+            <div class="text-center mb-8">
+                <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-teal-100 mb-4 text-teal-600 text-3xl">
+                    <i class="fas fa-heart-pulse"></i>
+                </div>
+                <h2 class="text-2xl font-bold text-gray-800">糖尿病健康管理软件</h2>
+                <p class="text-gray-500 mt-2">创建您的账户</p>
+            </div>
+
+            <!-- 注册表单 -->
+            <form @submit.prevent="handleRegister" class="space-y-6">
+                <!-- 用户名输入 -->
+                <div>
+                    <label for="username" class="block text-sm font-medium text-gray-700 mb-1">用户名</label>
+                    <div class="deep-input-box rounded-lg overflow-hidden">
+                        <div class="flex items-center pl-4">
+                            <i class="fas fa-user text-gray-400 mr-3"></i>
+                            <input 
+                                type="text" 
+                                id="username" 
+                                v-model="username" 
+                                placeholder="请输入用户名" 
+                                class="w-full py-3 px-2 border-none outline-none bg-transparent text-gray-700"
+                                required
+                            >
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 邮箱输入 -->
+                <div>
+                    <label for="email" class="block text-sm font-medium text-gray-700 mb-1">邮箱</label>
+                    <div class="deep-input-box rounded-lg overflow-hidden">
+                        <div class="flex items-center pl-4">
+                            <i class="fas fa-envelope text-gray-400 mr-3"></i>
+                            <input 
+                                type="email" 
+                                id="email" 
+                                v-model="email" 
+                                placeholder="请输入邮箱地址" 
+                                class="w-full py-3 px-2 border-none outline-none bg-transparent text-gray-700"
+                                required
+                            >
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 密码输入 -->
+                <div>
+                    <label for="password" class="block text-sm font-medium text-gray-700 mb-1">密码</label>
+                    <div class="deep-input-box rounded-lg overflow-hidden">
+                        <div class="flex items-center pl-4">
+                            <i class="fas fa-lock text-gray-400 mr-3"></i>
+                            <input 
+                                :type="showPassword ? 'text' : 'password'"
+                                id="password" 
+                                v-model="password" 
+                                placeholder="请输入密码（至少8位）" 
+                                class="w-full py-3 px-2 border-none outline-none bg-transparent text-gray-700"
+                                required
+                                minlength="8"
+                            >
+                            <button 
+                                type="button" 
+                                @click="togglePasswordVisibility"
+                                class="pr-4 text-gray-400 hover:text-gray-600 transition-colors"
+                            >
+                                <i :class="showPassword ? 'fas fa-eye-slash' : 'fas fa-eye'"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 确认密码输入 -->
+                <div>
+                    <label for="confirmPassword" class="block text-sm font-medium text-gray-700 mb-1">确认密码</label>
+                    <div class="deep-input-box rounded-lg overflow-hidden">
+                        <div class="flex items-center pl-4">
+                            <i class="fas fa-lock text-gray-400 mr-3"></i>
+                            <input 
+                                :type="showPassword ? 'text' : 'password'"
+                                id="confirmPassword" 
+                                v-model="confirmPassword" 
+                                placeholder="请再次输入密码" 
+                                class="w-full py-3 px-2 border-none outline-none bg-transparent text-gray-700"
+                                required
+                            >
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 同意条款 -->
+                <div class="flex items-start">
+                    <div class="flex items-center h-5">
+                        <input 
+                            id="terms" 
+                            type="checkbox" 
+                            v-model="agreeTerms"
+                            class="w-4 h-4 text-teal-600 rounded focus:ring-teal-500 border-gray-300"
+                            required
+                        >
+                    </div>
+                    <div class="ml-3 text-sm">
+                        <label for="terms" class="text-gray-600">
+                            我同意
+                            <a href="#" class="text-teal-600 hover:text-teal-700">服务条款</a>
+                            和
+                            <a href="#" class="text-teal-600 hover:text-teal-700">隐私政策</a>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- 注册按钮 -->
+                <div>
+                    <button 
+                        type="submit" 
+                        :disabled="isLoading || !isFormValid"
+                        :class="['w-full flex justify-center py-3 px-4 border border-transparent rounded-lg shadow-sm text-sm font-medium transition-colors',
+                                (isLoading || !isFormValid) ? 'bg-gray-300 text-gray-400 cursor-not-allowed' : 'bg-teal-600 text-white hover:bg-teal-700']"
+                    >
+                        <i v-if="isLoading" class="fas fa-spinner fa-spin mr-2"></i>
+                        {{ isLoading ? '注册中...' : '注册' }}
+                    </button>
+                </div>
+
+                <!-- 登录链接 -->
+                <div class="text-center">
+                    <p class="text-sm text-gray-600">
+                        已有账户？
+                        <a href="login.html" class="font-medium text-teal-600 hover:text-teal-700">立即登录</a>
+                    </p>
+                </div>
+            </form>
+
+            <!-- 其他注册方式 -->
+            <div class="mt-8">
+                <div class="relative flex items-center justify-center">
+                    <div class="absolute inset-0 flex items-center">
+                        <div class="w-full border-t border-gray-300"></div>
+                    </div>
+                    <div class="relative bg-white px-4">
+                        <span class="text-sm text-gray-500">其他注册方式</span>
+                    </div>
+                </div>
+                <div class="mt-6 grid grid-cols-3 gap-3">
+                    <button class="flex items-center justify-center py-3 px-4 border border-gray-300 rounded-lg shadow-sm bg-white hover:bg-gray-50 transition-colors">
+                        <i class="fab fa-weixin text-green-500 text-xl"></i>
+                    </button>
+                    <button class="flex items-center justify-center py-3 px-4 border border-gray-300 rounded-lg shadow-sm bg-white hover:bg-gray-50 transition-colors">
+                        <i class="fab fa-qq text-blue-500 text-xl"></i>
+                    </button>
+                    <button class="flex items-center justify-center py-3 px-4 border border-gray-300 rounded-lg shadow-sm bg-white hover:bg-gray-50 transition-colors">
+                        <i class="fab fa-weibo text-red-500 text-xl"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+</div>
+
+<script>
+    const {createApp, ref, computed} = Vue;
+
+    createApp({
+        setup() {
+            const username = ref('');
+            const email = ref('');
+            const password = ref('');
+            const confirmPassword = ref('');
+            const agreeTerms = ref(false);
+            const showPassword = ref(false);
+            const isLoading = ref(false);
+
+            // 切换密码可见性
+            const togglePasswordVisibility = () => {
+                showPassword.value = !showPassword.value;
+            };
+
+            // 表单验证
+            const isFormValid = computed(() => {
+                return (
+                    username.value.trim() &&
+                    email.value.trim() &&
+                    password.value.length >= 8 &&
+                    password.value === confirmPassword.value &&
+                    agreeTerms.value
+                );
+            });
+
+            // 处理注册
+            const handleRegister = async () => {
+                if (!isFormValid.value) {
+                    alert('请检查表单填写是否正确');
+                    return;
+                }
+
+                isLoading.value = true;
+                try {
+                    // 这里应该是实际的注册逻辑
+                    // 模拟注册延迟
+                    await new Promise(resolve => setTimeout(resolve, 1500));
+                    
+                    // 注册成功后跳转到登录页面
+                    window.location.href = 'login.html';
+                } catch (error) {
+                    console.error('注册失败:', error);
+                    alert('注册失败，请稍后重试');
+                } finally {
+                    isLoading.value = false;
+                }
+            };
+
+            // 返回主页面
+            const goBack = () => {
+                window.location.replace('index.html');
+            };
+
+            return {
+                username,
+                email,
+                password,
+                confirmPassword,
+                agreeTerms,
+                showPassword,
+                isLoading,
+                isFormValid,
+                togglePasswordVisibility,
+                handleRegister,
+                goBack
+            };
+        }
+    }).mount('#app');
+</script>
+</body>
+</html>

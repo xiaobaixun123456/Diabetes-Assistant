@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>我的健康档案</title>
+    
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- 配置 Tailwind 主题颜色 - 保持与主页面一致 -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#f0fdfa',
+                            100: '#ccfbf1',
+                            600: '#0d9488', // Teal-600
+                            700: '#0f766e', // Teal-700
+                        }
+                    },
+                    animation: {
+                        'fade-in-up': 'fadeInUp 0.5s ease-out forwards',
+                    },
+                    keyframes: {
+                        fadeInUp: {
+                            '0%': { opacity: '0', transform: 'translateY(10px)' },
+                            '100%': { opacity: '1', transform: 'translateY(0)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- 引入图标库 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- 引入 Vue -->
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: #f9fafb;
+            margin: 0;
+            padding: 0;
+        }
+
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #9ca3af; }
+
+        .card-shadow {
+            background: white;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 10px 15px -3px rgba(0, 0, 0, 0.05);
+            border: 1px solid #e5e7eb;
+            transition: all 0.3s ease;
+        }
+        
+        .prose p { margin-bottom: 0.5em; line-height: 1.6; }
+        .prose ul { list-style-type: disc; padding-left: 1.2em; margin-bottom: 0.5em; }
+    </style>
+</head>
+<body>
+<div id="app" class="min-h-screen bg-gray-50 text-gray-800">
+    
+    <!-- 页面头部 -->
+    <header class="sticky top-0 z-30 bg-white border-b border-gray-200 shadow-sm">
+        <div class="container mx-auto px-4 py-3 flex items-center space-x-4">
+            <button @click="goBack" class="p-2 rounded-full hover:bg-gray-100 text-gray-600 transition-colors">
+                <i class="fas fa-arrow-left"></i>
+            </button>
+            <h1 class="text-xl font-bold text-gray-800">我的健康档案</h1>
+            <div class="ml-auto flex items-center space-x-2">
+                <button @click="refreshData" 
+                        :disabled="isLoading"
+                        :class="['p-2 rounded-full transition-colors', 
+                                isLoading ? 'bg-gray-100 text-gray-400 cursor-not-allowed' : 'hover:bg-gray-100 text-gray-600']">
+                    <i v-if="isLoading" class="fas fa-spinner fa-spin"></i>
+                    <i v-else class="fas fa-sync-alt"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主内容区域 -->
+    <main class="container mx-auto px-4 py-6">
+        
+        <!-- 个人基本信息卡片 -->
+        <div class="card-shadow rounded-xl p-6 mb-6 animate-fade-in-up">
+            <div class="flex items-center space-x-4 mb-4">
+                <div class="w-16 h-16 rounded-full bg-teal-100 flex items-center justify-center text-teal-600 font-bold text-2xl">
+                    <i class="fas fa-user"></i>
+                </div>
+                <div>
+                    <h2 class="text-lg font-semibold text-gray-800">糖友用户</h2>
+                    <p class="text-gray-500 text-sm">最后更新: {{ lastUpdated }}</p>
+                </div>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+                <div class="p-3 bg-gray-50 rounded-lg">
+                    <div class="text-gray-400 mb-1">年龄</div>
+                    <div class="font-medium">45岁</div>
+                </div>
+                <div class="p-3 bg-gray-50 rounded-lg">
+                    <div class="text-gray-400 mb-1">糖尿病类型</div>
+                    <div class="font-medium">2型糖尿病</div>
+                </div>
+                <div class="p-3 bg-gray-50 rounded-lg">
+                    <div class="text-gray-400 mb-1">患病时长</div>
+                    <div class="font-medium">3年</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 最近咨询记录 -->
+        <div class="card-shadow rounded-xl p-6 mb-6 animate-fade-in-up" style="animation-delay: 0.1s;">
+            <h2 class="text-lg font-semibold text-gray-800 mb-4 flex items-center">
+                <i class="fas fa-history text-teal-600 mr-2"></i>
+                最近咨询记录
+            </h2>
+            
+            <!-- 加载状态 -->
+            <div v-if="isLoading" class="flex flex-col items-center justify-center py-12">
+                <i class="fas fa-spinner fa-spin text-teal-600 text-2xl mb-3"></i>
+                <p class="text-gray-500">加载咨询记录中...</p>
+            </div>
+            
+            <!-- 空状态 -->
+            <div v-else-if="recentConsultations.length === 0" class="flex flex-col items-center justify-center py-12">
+                <i class="fas fa-question-circle text-gray-300 text-4xl mb-3"></i>
+                <p class="text-gray-500 mb-4">暂无咨询记录</p>
+                <button @click="goBack" class="px-4 py-2 bg-teal-600 text-white rounded-lg hover:bg-teal-700 transition-colors">
+                    去咨询医生
+                </button>
+            </div>
+            
+            <!-- 咨询记录列表 -->
+            <div v-else class="space-y-4">
+                <div v-for="(record, index) in recentConsultations" :key="index" class="border-b border-gray-100 pb-4 last:border-0 last:pb-0">
+                    <div class="flex justify-between items-start mb-2">
+                        <div class="font-medium text-gray-800">{{ record.question }}</div>
+                        <div class="text-xs text-gray-400">{{ record.time }}</div>
+                    </div>
+                    <div class="text-gray-600 text-sm prose">
+                        <div v-html="formattedContent(record.answer)"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 健康数据概览 -->
+        <div class="card-shadow rounded-xl p-6 mb-6 animate-fade-in-up" style="animation-delay: 0.2s;">
+            <h2 class="text-lg font-semibold text-gray-800 mb-4 flex items-center">
+                <i class="fas fa-chart-line text-teal-600 mr-2"></i>
+                健康数据概览
+            </h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="p-4 bg-gray-50 rounded-lg">
+                    <div class="text-gray-400 mb-1 text-sm">平均血糖值</div>
+                    <div class="text-2xl font-bold text-gray-800">6.8 mmol/L</div>
+                    <div class="text-xs text-green-600 mt-1">
+                        <i class="fas fa-arrow-down"></i> 较上月下降 0.3
+                    </div>
+                </div>
+                <div class="p-4 bg-gray-50 rounded-lg">
+                    <div class="text-gray-400 mb-1 text-sm">糖化血红蛋白</div>
+                    <div class="text-2xl font-bold text-gray-800">6.5%</div>
+                    <div class="text-xs text-gray-500 mt-1">
+                        <i class="fas fa-minus"></i> 与上月持平
+                    </div>
+                </div>
+                <div class="p-4 bg-gray-50 rounded-lg">
+                    <div class="text-gray-400 mb-1 text-sm">血压</div>
+                    <div class="text-2xl font-bold text-gray-800">120/80 mmHg</div>
+                    <div class="text-xs text-green-600 mt-1">
+                        <i class="fas fa-check"></i> 正常范围
+                    </div>
+                </div>
+                <div class="p-4 bg-gray-50 rounded-lg">
+                    <div class="text-gray-400 mb-1 text-sm">体重</div>
+                    <div class="text-2xl font-bold text-gray-800">65 kg</div>
+                    <div class="text-xs text-green-600 mt-1">
+                        <i class="fas fa-arrow-down"></i> 较上月下降 1 kg
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 用药记录 -->
+        <div class="card-shadow rounded-xl p-6 mb-6 animate-fade-in-up" style="animation-delay: 0.3s;">
+            <h2 class="text-lg font-semibold text-gray-800 mb-4 flex items-center">
+                <i class="fas fa-pills text-teal-600 mr-2"></i>
+                用药记录
+            </h2>
+            <div class="space-y-3">
+                <div class="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                    <div>
+                        <div class="font-medium">二甲双胍</div>
+                        <div class="text-xs text-gray-500">每日两次，每次500mg</div>
+                    </div>
+                    <div class="text-sm text-teal-600">
+                        <i class="fas fa-check-circle"></i> 按时服用
+                    </div>
+                </div>
+                <div class="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                    <div>
+                        <div class="font-medium">格列美脲</div>
+                        <div class="text-xs text-gray-500">每日一次，每次2mg</div>
+                    </div>
+                    <div class="text-sm text-teal-600">
+                        <i class="fas fa-check-circle"></i> 按时服用
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 健康建议 -->
+        <div class="card-shadow rounded-xl p-6 animate-fade-in-up" style="animation-delay: 0.4s;">
+            <h2 class="text-lg font-semibold text-gray-800 mb-4 flex items-center">
+                <i class="fas fa-lightbulb text-teal-600 mr-2"></i>
+                健康建议
+            </h2>
+            <div class="text-gray-600 text-sm space-y-2">
+                <div class="flex items-start space-x-2">
+                    <i class="fas fa-check text-green-500 mt-1 flex-shrink-0"></i>
+                    <p>继续保持当前的用药和饮食计划，血糖控制良好。</p>
+                </div>
+                <div class="flex items-start space-x-2">
+                    <i class="fas fa-check text-green-500 mt-1 flex-shrink-0"></i>
+                    <p>建议每周进行至少150分钟的中等强度有氧运动，如快走、游泳等。</p>
+                </div>
+                <div class="flex items-start space-x-2">
+                    <i class="fas fa-check text-green-500 mt-1 flex-shrink-0"></i>
+                    <p>定期监测血糖，尤其是在饮食变化或运动量增加时。</p>
+                </div>
+                <div class="flex items-start space-x-2">
+                    <i class="fas fa-check text-green-500 mt-1 flex-shrink-0"></i>
+                    <p>保持充足的水分摄入，每天至少饮水1500ml。</p>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- 底部导航 -->
+    <footer class="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 shadow-lg z-30">
+        <div class="flex justify-around">
+            <button @click="goBack" class="flex flex-col items-center py-3 px-4 text-gray-600 hover:text-teal-600 transition-colors">
+                <i class="fas fa-home text-lg"></i>
+                <span class="text-xs mt-1">首页</span>
+            </button>
+            <button class="flex flex-col items-center py-3 px-4 text-teal-600">
+                <i class="fas fa-file-medical text-lg"></i>
+                <span class="text-xs mt-1">档案</span>
+            </button>
+        </div>
+    </footer>
+
+</div>
+
+<script>
+    const {createApp, ref, computed, onMounted, watch} = Vue;
+
+    createApp({
+        setup() {
+            const lastUpdated = ref(new Date().toLocaleString('zh-CN'));
+            const recentConsultations = ref([]);
+            const isLoading = ref(false);
+            
+            // 从本地存储加载聊天记录
+            const loadChatHistory = () => {
+                isLoading.value = true;
+                try {
+                    console.log('开始加载聊天记录...');
+                    const storedHistory = localStorage.getItem('diabetesChatHistory');
+                    console.log('本地存储内容:', storedHistory);
+                    if (storedHistory) {
+                        const chatHistory = JSON.parse(storedHistory);
+                        console.log('解析后的聊天记录:', chatHistory);
+                        // 将聊天记录转换为咨询记录格式
+                        const consultations = [];
+                        
+                        // 遍历聊天记录，寻找user和assistant的配对
+                        for (let i = 0; i < chatHistory.length; i++) {
+                            if (chatHistory[i].role === 'user' && i + 1 < chatHistory.length && chatHistory[i + 1].role === 'assistant') {
+                                consultations.push({
+                                    question: chatHistory[i].content,
+                                    answer: chatHistory[i + 1].content,
+                                    time: new Date().toLocaleString('zh-CN')
+                                });
+                                // 跳过下一个assistant消息
+                                i++;
+                            }
+                        }
+                        
+                        console.log('转换后的咨询记录:', consultations);
+                        // 反转数组，使最新的咨询记录显示在前面
+                        recentConsultations.value = consultations.reverse();
+                        lastUpdated.value = new Date().toLocaleString('zh-CN');
+                        console.log('加载完成，咨询记录数量:', recentConsultations.value.length);
+                    } else {
+                        console.log('本地存储中没有聊天记录');
+                    }
+                } catch (error) {
+                    console.error('加载聊天记录失败:', error);
+                } finally {
+                    isLoading.value = false;
+                }
+            };
+
+            // 格式化内容，处理换行和特殊标记
+            const formattedContent = (content) => {
+                if (!content) return '';
+                // 替换换行符为<br>
+                let formatted = content.replace(/\n/g, '<br>');
+                // 处理列表项
+                formatted = formatted.replace(/• (.*?)(?=• |<br>|$)/g, '<li>$1</li>');
+                // 包裹列表项
+                formatted = formatted.replace(/(<li>.*?<\/li>)+/g, '<ul>$&</ul>');
+                return formatted;
+            };
+
+            // 返回主页面
+            const goBack = () => {
+                window.location.replace('index.html');
+            };
+
+            // 刷新页面数据
+            const refreshData = () => {
+                loadChatHistory();
+            };
+
+            // 监听本地存储变化，实时更新数据
+            window.addEventListener('storage', (event) => {
+                console.log('本地存储变化:', event);
+                if (event.key === 'diabetesChatHistory') {
+                    loadChatHistory();
+                }
+            });
+
+            // 组件挂载时加载数据
+            onMounted(() => {
+                console.log('组件挂载，加载聊天记录...');
+                loadChatHistory();
+            });
+
+            return {
+                lastUpdated,
+                recentConsultations,
+                formattedContent,
+                goBack,
+                refreshData,
+                isLoading
+            };
+        }
+    }).mount('#app');
+</script>
+</body>
+</html>

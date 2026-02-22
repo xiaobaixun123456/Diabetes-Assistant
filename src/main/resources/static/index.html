@@ -1,0 +1,983 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>糖尿病健康管理软件</title>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- 配置 Tailwind 主题颜色 - 改为医疗健康风格的青绿色调 -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#f0fdfa',
+                            100: '#ccfbf1',
+                            600: '#0d9488', // Teal-600
+                            700: '#0f766e', // Teal-700
+                        }
+                    },
+                    animation: {
+                        'fade-in-up': 'fadeInUp 0.5s ease-out forwards',
+                    },
+                    keyframes: {
+                        fadeInUp: {
+                            '0%': { opacity: '0', transform: 'translateY(10px)' },
+                            '100%': { opacity: '1', transform: 'translateY(0)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- 引入图标库 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- 引入 Vue -->
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    
+
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: #f9fafb;
+            margin: 0;
+            padding: 0;
+        }
+
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #9ca3af; }
+
+        .deep-input-box {
+            background: white;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 10px 15px -3px rgba(0, 0, 0, 0.05);
+            border: 1px solid #e5e7eb;
+            transition: all 0.3s ease;
+        }
+        .deep-input-box:focus-within {
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+            border-color: #9ca3af;
+        }
+
+        .typing-cursor::after {
+            content: "●";
+            color: #0d9488; /* Teal-600 */
+            margin-left: 2px;
+            animation: blink 1s step-end infinite;
+        }
+        @keyframes blink { 50% { opacity: 0; } }
+        
+        .prose p { margin-bottom: 0.5em; line-height: 1.6; }
+        .prose ul { list-style-type: disc; padding-left: 1.2em; margin-bottom: 0.5em; }
+    </style>
+</head>
+<body>
+<div id="app" class="flex h-screen bg-gray-50 text-gray-800 overflow-hidden">
+    
+    <!-- 左侧侧边栏 -->
+    <aside :class="['bg-[#f9f9f9] border-r border-gray-200 flex flex-col transition-all duration-300 z-30 absolute md:relative h-full', 
+                    isSidebarOpen ? 'w-[260px] translate-x-0' : 'w-[260px] -translate-x-full md:w-0 md:translate-x-0 overflow-hidden']">
+        
+        <!-- 侧边栏头部 -->
+        <div class="p-4 flex items-center justify-between">
+            <div class="flex items-center space-x-2 text-gray-700 font-bold text-lg">
+                <i class="fas fa-heart-pulse text-teal-600"></i>
+                <span>糖尿病健康管理软件</span>
+            </div>
+            <button @click="toggleSidebar" class="md:hidden text-gray-500 hover:text-gray-700">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+
+        <!-- 新建对话按钮 -->
+        <div class="px-3 mb-4">
+            <button @click="startNewConversation" 
+                    class="w-full flex items-center space-x-2 bg-white border border-gray-200 hover:bg-gray-50 text-gray-700 py-2.5 px-4 rounded-lg transition-colors shadow-sm text-sm font-medium">
+                <i class="fas fa-plus text-teal-600"></i>
+                <span>开启新咨询</span>
+            </button>
+        </div>
+
+        <!-- 功能菜单 -->
+        <div class="flex-1 overflow-y-auto px-3 space-y-6">
+            <div>
+                <h3 class="text-xs font-medium text-gray-400 mb-2 px-2 uppercase">健康管理</h3>
+                <div class="space-y-1">
+                    <div class="p-2 hover:bg-gray-200 rounded-lg cursor-pointer text-sm text-gray-700 truncate transition-colors" @click="fillCenterInput('帮我分析一下这顿饭的升糖指数：米饭一碗、红烧肉、青菜')">
+                        <i class="fas fa-utensils mr-2 text-teal-600"></i>饮食热量/GI分析
+                    </div>
+                    <div class="p-2 hover:bg-gray-200 rounded-lg cursor-pointer text-sm text-gray-700 truncate transition-colors" @click="fillCenterInput('空腹血糖7.8，餐后两小时11.2，这正常吗？')">
+                        <i class="fas fa-droplet mr-2 text-teal-600"></i>血糖数值解读
+                    </div>
+                    <div class="p-2 hover:bg-gray-200 rounded-lg cursor-pointer text-sm text-gray-700 truncate transition-colors" @click="fillCenterInput('忘记吃二甲双胍了，现在需要补服吗？')">
+                        <i class="fas fa-pills mr-2 text-teal-600"></i>用药咨询与提醒
+                    </div>
+                    <div class="p-2 hover:bg-gray-200 rounded-lg cursor-pointer text-sm text-gray-700 truncate transition-colors" @click="fillCenterInput('推荐适合糖尿病人的低强度运动')">
+                        <i class="fas fa-person-running mr-2 text-teal-600"></i>运动方案建议
+                    </div>
+                    <div class="p-2 hover:bg-gray-200 rounded-lg cursor-pointer text-sm text-gray-700 truncate transition-colors" @click="fillCenterInput('糖尿病足有哪些早期症状需要注意？')">
+                        <i class="fas fa-shield-heart mr-2 text-teal-600"></i>并发症预防
+                    </div>
+                    <div class="p-2 hover:bg-gray-200 rounded-lg cursor-pointer text-sm text-gray-700 truncate transition-colors" @click="fillCenterInput('制定一份适合糖尿病人的7天食谱')">
+                        <i class="fas fa-carrot mr-2 text-teal-600"></i>定制健康食谱
+                    </div>
+                    <div class="p-2 hover:bg-gray-200 rounded-lg cursor-pointer text-sm text-gray-700 truncate transition-colors" @click="fillCenterInput('怎么区分1型糖尿病和2型糖尿病？')">
+                        <i class="fas fa-book-medical mr-2 text-teal-600"></i>糖尿病知识库
+                    </div>
+                    <div class="p-2 hover:bg-gray-200 rounded-lg cursor-pointer text-sm text-gray-700 truncate transition-colors" @click="fillCenterInput('最近总是感觉口渴、多尿，是血糖高了吗？')">
+                        <i class="fas fa-stethoscope mr-2 text-teal-600"></i>症状自查
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 侧边栏底部 -->
+        <div class="p-4 border-t border-gray-200">
+            <div @click="goToHealthRecord" class="flex items-center space-x-3 text-sm text-gray-600 hover:bg-gray-200 p-2 rounded-lg cursor-pointer transition-colors">
+                <div class="w-8 h-8 rounded-full bg-teal-100 flex items-center justify-center text-teal-600 font-bold">
+                    <i class="fas fa-user"></i>
+                </div>
+                <div class="flex-1 truncate font-medium">我的健康档案</div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- 侧边栏遮罩 (移动端) -->
+    <div v-if="isSidebarOpen" @click="toggleSidebar" class="fixed inset-0 bg-black/20 z-20 md:hidden"></div>
+
+    <!-- 主内容区域 -->
+    <main class="flex-1 flex flex-col h-full relative w-full bg-white md:bg-gray-50">
+        
+        <!-- 顶部汉堡菜单 (当侧边栏关闭时显示) -->
+        <div class="absolute top-4 left-4 z-10" v-if="!isSidebarOpen || windowWidth < 768">
+            <button @click="toggleSidebar" class="p-2 rounded-md hover:bg-gray-200 text-gray-600 transition-colors bg-white/80 backdrop-blur">
+                <i class="fas fa-bars"></i>
+            </button>
+        </div>
+
+        <!-- 知识库检索按钮 -->
+        <div class="absolute top-4 left-16 z-10">
+            <button @click="goToKnowledgeBase" class="p-2 rounded-md hover:bg-gray-200 text-gray-600 transition-colors bg-white/80 backdrop-blur">
+                <i class="fas fa-book-open"></i>
+                <span class="ml-1 text-sm font-medium">知识库检索</span>
+            </button>
+        </div>
+
+        <!-- 顶部登录注册按钮 -->
+        <div class="absolute top-4 right-4 z-10 flex items-center space-x-3">
+            <button @click="goToLogin" class="px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100 rounded-lg transition-colors bg-white/80 backdrop-blur">
+                登录
+            </button>
+            <button @click="goToRegister" class="px-4 py-2 text-sm font-medium text-white bg-teal-600 hover:bg-teal-700 rounded-lg transition-colors shadow-sm">
+                注册
+            </button>
+        </div>
+
+        <!-- 场景 1: 初始欢迎页 -->
+        <div v-if="messages.length <= 1" class="flex-1 flex flex-col items-center justify-center p-4 transition-all duration-500">
+            
+            <div class="mb-8 text-center animate-fade-in-up">
+                <div class="inline-flex items-center justify-center w-20 h-20 rounded-2xl bg-white shadow-md mb-6 text-teal-600 text-4xl">
+                    <i class="fas fa-user-doctor"></i>
+                </div>
+                <h2 class="text-2xl md:text-3xl font-bold text-gray-800 tracking-tight mb-2">糖尿病健康助手</h2>
+                <p class="text-gray-500 max-w-md">为您提供专业的血糖管理、饮食建议及生活方式指导</p>
+            </div>
+
+            <!-- 中央大输入框 -->
+            <div class="w-full max-w-2xl animate-fade-in-up" style="animation-delay: 0.1s;">
+                <div class="rounded-2xl p-4 deep-input-box relative bg-white">
+                    <textarea 
+                        v-model="centerInput"
+                        @keydown.enter.exact.prevent="sendCenterMessage"
+                        placeholder="请描述您的问题... 例如：吃了一个苹果后血糖升到9.0正常吗？"
+                        class="w-full text-base text-gray-700 placeholder-gray-400 bg-transparent border-none outline-none resize-none h-[60px] max-h-[200px]"
+                    ></textarea>
+                    
+                    <div class="flex items-center justify-between mt-3 pt-2">
+                        <div class="flex items-center space-x-2">
+                            <button class="flex items-center space-x-1 px-3 py-1.5 rounded-full bg-gray-50 text-gray-500 text-xs font-medium hover:bg-gray-100 border border-gray-100 transition-colors">
+                                <i class="fas fa-apple-alt text-red-500"></i>
+                                <span>饮食建议</span>
+                            </button>
+                            <button class="flex items-center space-x-1 px-3 py-1.5 rounded-full bg-gray-50 text-gray-500 text-xs font-medium hover:bg-gray-100 border border-gray-100 transition-colors">
+                                <i class="fas fa-chart-line text-teal-500"></i>
+                                <span>数据分析</span>
+                            </button>
+                        </div>
+                        <div class="flex space-x-2">
+                            <button 
+                                @click="toggleSpeechInput('center')"
+                                :class="['w-8 h-8 rounded-full flex items-center justify-center transition-all duration-200', 
+                                    isSpeechInputActive ? 'bg-red-500 text-white hover:bg-red-600' : 'bg-gray-200 text-gray-600 hover:bg-gray-300']"
+                                :title="isSpeechInputActive ? '停止录音' : '语音输入'">
+                                <i :class="isSpeechInputActive ? 'fas fa-stop' : 'fas fa-microphone'" :style="isSpeechInputActive ? 'color: white' : ''"></i>
+                            </button>
+                            <button 
+                                @click="sendCenterMessage"
+                                :disabled="!centerInput.trim()"
+                                :class="['w-8 h-8 rounded-full flex items-center justify-center transition-all duration-200', 
+                                    centerInput.trim() ? 'bg-teal-600 text-white hover:bg-teal-700 shadow-md' : 'bg-gray-200 text-gray-400 cursor-not-allowed']">
+                                <i class="fas fa-arrow-up"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 快捷提问 -->
+                <div class="flex flex-wrap gap-2 mt-6 justify-center">
+                    <button @click="fillCenterInput('糖化血红蛋白(HbA1c) 6.5代表什么？')" class="px-4 py-2 bg-white border border-gray-200 rounded-xl text-sm text-gray-600 hover:bg-gray-50 hover:text-teal-600 hover:border-teal-200 transition-all shadow-sm">
+                        📊 糖化血红蛋白解读
+                    </button>
+                    <button @click="fillCenterInput('糖尿病人早餐吃什么最好？')" class="px-4 py-2 bg-white border border-gray-200 rounded-xl text-sm text-gray-600 hover:bg-gray-50 hover:text-teal-600 hover:border-teal-200 transition-all shadow-sm">
+                        🍳 早餐推荐
+                    </button>
+                    <button @click="fillCenterInput('什么是胰岛素抵抗？')" class="px-4 py-2 bg-white border border-gray-200 rounded-xl text-sm text-gray-600 hover:bg-gray-50 hover:text-teal-600 hover:border-teal-200 transition-all shadow-sm">
+                        🔍 什么是胰岛素抵抗
+                    </button>
+                    <button @click="fillCenterInput('低血糖发生时应该怎么急救？')" class="px-4 py-2 bg-white border border-gray-200 rounded-xl text-sm text-gray-600 hover:bg-gray-50 hover:text-teal-600 hover:border-teal-200 transition-all shadow-sm">
+                        🚑 低血糖急救
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 场景 2: 对话流界面 -->
+        <div v-else class="flex-1 flex flex-col h-full bg-white md:bg-transparent">
+            <!-- 消息列表 -->
+            <div class="flex-1 overflow-y-auto px-4 py-6" ref="chatContainer">
+                <div class="max-w-3xl mx-auto space-y-8 pb-4">
+                    <div v-for="(message, index) in messages" :key="index" v-show="index > 0">
+                        
+                        <!-- 用户消息 -->
+                        <div v-if="message.role === 'user'" class="flex justify-end mb-6">
+                            <div class="bg-gray-100 text-gray-800 px-5 py-3 rounded-2xl rounded-tr-sm max-w-[85%] text-[15px] leading-relaxed">
+                                {{ message.content }}
+                            </div>
+                        </div>
+
+                        <!-- 助手消息 -->
+                        <div v-else class="flex items-start space-x-4">
+                            <div class="flex-shrink-0 w-8 h-8 rounded-full bg-white border border-gray-200 flex items-center justify-center text-teal-600 shadow-sm mt-1">
+                                <i class="fas fa-user-md text-sm"></i>
+                            </div>
+                            <div class="flex-1 min-w-0">
+                                <div class="flex items-center justify-between mb-1">
+                                    <div class="text-sm font-semibold text-gray-900">健康助手</div>
+                                    <button 
+                                        @click="playSpeech(message.content)"
+                                        class="p-1.5 text-gray-400 hover:text-teal-600 hover:bg-gray-100 rounded-full transition-colors"
+                                        title="语音播放">
+                                        <i class="fas fa-volume-up"></i>
+                                    </button>
+                                </div>
+                                <div class="prose text-gray-700 text-[15px] leading-7 w-full max-w-none">
+                                    <div v-if="message.isLoading" class="flex items-center space-x-2 text-gray-400">
+                                        <i class="fas fa-circle-notch fa-spin"></i>
+                                        <span>分析中...</span>
+                                    </div>
+                                    <div v-else v-html="formattedContent(message.content)"></div>
+                                    <span v-if="message.isStreaming" class="typing-cursor"></span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 底部输入框 -->
+            <div class="p-4 bg-transparent z-10">
+                <div class="max-w-3xl mx-auto">
+                    <div class="bg-white border border-gray-200 rounded-2xl shadow-lg p-3 relative focus-within:ring-1 focus-within:ring-teal-300 transition-all">
+                        <textarea
+                            v-model="footerInput"
+                            @keydown.enter.exact.prevent="sendFooterMessage"
+                            @keydown.esc.exact="stopResponse"
+                            placeholder="请描述您的症状、血糖数值或饮食问题..."
+                            class="w-full text-base text-gray-700 placeholder-gray-400 bg-transparent border-none outline-none resize-none max-h-[150px] py-1 px-1"
+                            rows="1"
+                            ref="footerTextarea"
+                            @input="adjustTextareaHeight"
+                        ></textarea>
+                        <div class="flex justify-between items-center mt-2">
+                            <div class="flex space-x-2">
+                                <button class="p-2 text-gray-400 hover:bg-gray-100 rounded-lg transition-colors" title="清空输入">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                                <button class="p-2 text-gray-400 hover:bg-gray-100 rounded-lg transition-colors" title="上传血糖记录(模拟)">
+                                    <i class="fas fa-camera"></i>
+                                </button>
+                                <button 
+                                    @click="toggleSpeechInput('footer')"
+                                    :class="['p-2 transition-colors', 
+                                        isSpeechInputActive ? 'bg-red-100 text-red-600 rounded-lg' : 'text-gray-400 hover:bg-gray-100 rounded-lg']"
+                                    :title="isSpeechInputActive ? '停止录音' : '语音输入'">
+                                    <i :class="isSpeechInputActive ? 'fas fa-stop' : 'fas fa-microphone'" :style="isSpeechInputActive ? 'color: red' : ''"></i>
+                                </button>
+                            </div>
+                            <button
+                                    @click="isLoading ? stopResponse() : sendFooterMessage()"
+                                    :disabled="!footerInput.trim() && !isLoading"
+                                    :class="['w-8 h-8 rounded-lg flex items-center justify-center transition-all',
+                                            isLoading
+                                                ? 'bg-red-50 text-red-500 hover:bg-red-100'
+                                                : footerInput.trim() ? 'bg-teal-600 text-white hover:bg-teal-700' : 'bg-gray-200 text-gray-400 cursor-not-allowed']"
+                            >
+                                <i :class="isLoading ? 'fas fa-square text-xs' : 'fas fa-arrow-up text-sm'"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="text-center mt-2">
+                        <p class="text-xs text-gray-400">AI回复仅供参考，不作为最终医疗诊断依据。如有不适请及时就医。</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+</div>
+
+<script>
+    const {createApp, ref, nextTick, onMounted, watch} = Vue;
+
+    createApp({
+        setup() {
+            const messages = ref([]);
+            const centerInput = ref('');
+            const footerInput = ref('');
+            const isLoading = ref(false);
+            const isSidebarOpen = ref(true);
+            const windowWidth = ref(window.innerWidth);
+            const chatContainer = ref(null);
+            const footerTextarea = ref(null);
+            const memoryId = ref(Date.now().toString());
+            let controller = null;
+            
+            // 语音识别相关变量
+            const isSpeechInputActive = ref(false);
+            let currentSpeechInputTarget = ref('');
+            let recognition = null;
+            
+            // 语音输出相关变量
+            const isSpeechOutputActive = ref(false);
+            let utterance = null;
+
+            // 响应式处理
+            window.addEventListener('resize', () => {
+                windowWidth.value = window.innerWidth;
+                if (windowWidth.value < 768) isSidebarOpen.value = false;
+                else isSidebarOpen.value = true;
+            });
+
+            // 初始化占位 - 修改为健康助手欢迎语
+            const initChat = () => {
+                messages.value = [{ role: 'assistant', content: '您好，我是您的专属糖尿病AI健康助手。您可以询问我关于血糖控制、饮食搭配、运动建议或并发症预防的相关问题。请问今天感觉如何？', isLoading: false, isStreaming: false }];
+            };
+
+            const toggleSidebar = () => { isSidebarOpen.value = !isSidebarOpen.value; };
+
+            const adjustTextareaHeight = () => {
+                if(!footerTextarea.value) return;
+                const el = footerTextarea.value;
+                el.style.height = 'auto';
+                el.style.height = `${Math.min(el.scrollHeight, 150)}px`;
+            };
+
+            const scrollToBottom = () => {
+                nextTick(() => {
+                    if (chatContainer.value) {
+                        chatContainer.value.scrollTop = chatContainer.value.scrollHeight;
+                    }
+                });
+            };
+
+            // 格式化内容，处理换行和特殊标记
+            const formattedContent = (content) => {
+                if (!content) return '';
+                // 替换换行符为<br>
+                let formatted = content.replace(/\n/g, '<br>');
+                // 处理列表项
+                formatted = formatted.replace(/• (.*?)(?=• |<br>|$)/g, '<li>$1</li>');
+                // 包裹列表项
+                formatted = formatted.replace(/(<li>.*?<\/li>)+/g, '<ul>$&</ul>');
+                return formatted;
+            };
+
+            // 保存聊天记录到本地存储
+            const saveChatHistory = () => {
+                console.log('开始保存聊天记录...');
+                // 过滤掉系统欢迎消息，只保存用户和AI的对话
+                const chatHistory = messages.value.filter(msg => 
+                    msg.role === 'user' || (msg.role === 'assistant' && msg.content)
+                );
+                console.log('要保存的聊天记录:', chatHistory);
+                
+                // 保存到本地存储
+                localStorage.setItem('diabetesChatHistory', JSON.stringify(chatHistory));
+                console.log('聊天记录保存完成');
+            };
+
+            const handleSend = async (text) => {
+                if (!text.trim() || isLoading.value) return;
+                
+                centerInput.value = '';
+                footerInput.value = '';
+                if(footerTextarea.value) footerTextarea.value.style.height = 'auto';
+
+                if (controller) controller.abort();
+                controller = new AbortController();
+
+                messages.value.push({ role: 'user', content: text, isLoading: false, isStreaming: false });
+                messages.value.push({ role: 'assistant', content: '', isLoading: true, isStreaming: true });
+
+                isLoading.value = true;
+                scrollToBottom();
+
+                try {
+                    // 这里的URL保持不变，需要您的后端逻辑去适配糖尿病相关的Prompt
+                    const response = await fetch(`/chat?message=${encodeURIComponent(text)}&memoryId=${memoryId.value}`, { signal: controller.signal });
+                    if (!response.ok) throw new Error(`Status: ${response.status}`);
+
+                    const reader = response.body.getReader();
+                    const decoder = new TextDecoder('utf-8');
+                    let buffer = '';
+                    let messageIndex = messages.value.length - 1;
+
+                    while (true) {
+                        const {done, value} = await reader.read();
+                        if (done) break;
+                        buffer += decoder.decode(value, {stream: true});
+                        messages.value[messageIndex].content = buffer;
+                        messages.value[messageIndex].isLoading = false;
+                        scrollToBottom();
+                    }
+                } catch (error) {
+                    if (error.name !== 'AbortError') {
+                        const last = messages.value[messages.value.length - 1];
+                        // 错误提示也稍微改得温和一点
+                        last.content = '网络连接似乎有点小问题，请稍后再试。';
+                    }
+                } finally {
+                    const last = messages.value[messages.value.length - 1];
+                    last.isLoading = false;
+                    last.isStreaming = false;
+                    isLoading.value = false;
+                    controller = null;
+                    scrollToBottom();
+                    // 保存聊天记录到本地存储
+                    saveChatHistory();
+                }
+            };
+
+            const sendCenterMessage = () => handleSend(centerInput.value);
+            const sendFooterMessage = () => handleSend(footerInput.value);
+            const fillCenterInput = (text) => handleSend(text);
+            
+            const stopResponse = () => {
+                if (controller) {
+                    controller.abort();
+                    isLoading.value = false;
+                    const last = messages.value[messages.value.length - 1];
+                    last.isLoading = false;
+                    last.isStreaming = false;
+                }
+            };
+
+            // 初始化语音识别（使用Vosk.js）
+            const initSpeechRecognition = async () => {
+                // 检查浏览器支持
+                if (!window.navigator.mediaDevices || !window.MediaRecorder) {
+                    alert('您的浏览器不支持语音录制功能，请使用Chrome、Firefox或Edge浏览器');
+                    return false;
+                }
+                
+                // 检查Vosk是否已加载
+                if (!window.Vosk) {
+                    alert('Vosk语音识别库加载失败，请稍后重试');
+                    return false;
+                }
+                
+                try {
+                    console.log('开始初始化Vosk...');
+                    console.log('Vosk对象:', window.Vosk);
+                    
+                    // 加载Vosk模型（使用本地模型文件）
+                    const modelUrl = '/vosk-model-cn-0.22';
+                    console.log('尝试加载模型:', modelUrl);
+                    
+                    voskModel = await window.Vosk.createModel(modelUrl);
+                    console.log('模型加载成功:', voskModel);
+                    
+                    // 创建识别器
+                    voskRecognizer = new window.Vosk.Recognizer({
+                        model: voskModel,
+                        sampleRate: 16000 // Vosk要求的采样率
+                    });
+                    console.log('识别器创建成功:', voskRecognizer);
+                    
+                    // 识别结果处理
+                    voskRecognizer.onresult = (event) => {
+                        console.log('识别结果:', event);
+                        const result = event.result;
+                        if (result.text) {
+                            // 根据目标输入框更新内容
+                            if (currentSpeechInputTarget.value === 'center') {
+                                centerInput.value = result.text;
+                            } else if (currentSpeechInputTarget.value === 'footer') {
+                                footerInput.value = result.text;
+                            }
+                        }
+                    };
+                    
+                    // 识别错误处理
+                    voskRecognizer.onerror = (event) => {
+                        console.error('语音识别错误:', event.error);
+                        isSpeechInputActive.value = false;
+                        alert('语音识别出现错误，请稍后重试');
+                    };
+                    
+                    console.log('Vosk初始化成功');
+                    return true;
+                } catch (error) {
+                    console.error('Vosk初始化失败:', error);
+                    console.error('错误详情:', error.message, error.stack);
+                    alert(`语音识别初始化失败: ${error.message}\n请检查模型文件是否完整`);
+                    return false;
+                }
+            };
+            
+            // 切换语音输入状态
+            const toggleSpeechInput = async (target) => {
+                // 停止当前正在进行的语音识别
+                if (isSpeechInputActive.value) {
+                    if (recognition) {
+                        recognition.stop();
+                    }
+                    isSpeechInputActive.value = false;
+                    return;
+                }
+                
+                // 设置目标输入框
+                currentSpeechInputTarget.value = target;
+                
+                // 使用浏览器Web Speech API进行语音识别
+                await toggleSpeechInputWithBrowser();
+            };
+            
+            // 使用浏览器Web Speech API进行语音识别
+            const toggleSpeechInputWithBrowser = async () => {
+                try {
+                    // 检查浏览器支持
+                    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+                    if (!SpeechRecognition) {
+                        alert('您的浏览器不支持Web Speech API，请使用Chrome、Firefox或Edge浏览器');
+                        return;
+                    }
+                    
+                    // 创建语音识别实例
+                    recognition = new SpeechRecognition();
+                    recognition.lang = 'zh-CN'; // 设置为中文
+                    recognition.continuous = false; // 只识别一次
+                    recognition.interimResults = false; // 不返回临时结果
+                    
+                    // 识别结果处理
+                    recognition.onresult = (event) => {
+                        const transcript = event.results[0][0].transcript;
+                        console.log('Web Speech API识别结果:', transcript);
+                        
+                        // 根据目标输入框更新内容
+                        if (currentSpeechInputTarget.value === 'center') {
+                            centerInput.value = transcript;
+                        } else if (currentSpeechInputTarget.value === 'footer') {
+                            footerInput.value = transcript;
+                        }
+                    };
+                    
+                    // 识别结束处理
+                    recognition.onend = () => {
+                        isSpeechInputActive.value = false;
+                    };
+                    
+                    // 识别错误处理
+                    recognition.onerror = (event) => {
+                        console.error('Web Speech API错误:', event.error);
+                        isSpeechInputActive.value = false;
+                        alert('语音识别出现错误，请稍后重试');
+                    };
+                    
+                    // 开始语音识别
+                    recognition.start();
+                    isSpeechInputActive.value = true;
+                    console.log('Web Speech API语音识别已启动');
+                    
+                } catch (error) {
+                    console.error('Web Speech API初始化失败:', error);
+                    isSpeechInputActive.value = false;
+                    alert('语音输入启动失败，请稍后重试');
+                }
+            };
+            
+            // 切换语音输入状态（使用Vosk.js）
+            const toggleSpeechInputWithVosk = async () => {
+                // 初始化Vosk（如果尚未初始化）
+                if (!voskRecognizer && !(await initSpeechRecognition())) {
+                    return;
+                }
+                
+                try {
+                    // 获取麦克风权限并开始录音
+                    const stream = await window.navigator.mediaDevices.getUserMedia({ 
+                        audio: {
+                            sampleRate: 16000, // 匹配Vosk要求的采样率
+                            channelCount: 1,    // 单声道
+                            sampleSize: 16,     // 16位采样
+                            echoCancellation: true,
+                            noiseSuppression: true
+                        }
+                    });
+                    
+                    // 创建音频上下文
+                    audioContext = new (window.AudioContext || window.webkitAudioContext)({
+                        sampleRate: 16000
+                    });
+                    
+                    // 创建媒体流源
+                    const source = audioContext.createMediaStreamSource(stream);
+                    
+                    // 创建脚本处理器节点（用于处理音频数据）
+                    const processor = audioContext.createScriptProcessor(4096, 1, 1);
+                    
+                    // 开始语音识别
+                    voskRecognizer.start();
+                    
+                    // 音频处理回调
+                    processor.onaudioprocess = (event) => {
+                        const inputData = event.inputBuffer.getChannelData(0);
+                        // 将Float32Array转换为Int16Array
+                        const int16Data = new Int16Array(inputData.length);
+                        for (let i = 0; i < inputData.length; i++) {
+                            const s = Math.max(-1, Math.min(1, inputData[i]));
+                            int16Data[i] = s < 0 ? s * 0x8000 : s * 0x7FFF;
+                        }
+                        
+                        // 发送音频数据到Vosk
+                        voskRecognizer.acceptWaveform(int16Data);
+                    };
+                    
+                    // 连接音频节点
+                    source.connect(processor);
+                    processor.connect(audioContext.destination);
+                    
+                    // 创建媒体记录器（用于控制录音）
+                    mediaRecorder = new MediaRecorder(stream);
+                    
+                    // 录音结束处理
+                    mediaRecorder.onstop = () => {
+                        // 关闭所有音频资源
+                        if (processor) processor.disconnect();
+                        if (source) source.disconnect();
+                        if (audioContext) audioContext.close();
+                        stream.getTracks().forEach(track => track.stop());
+                        
+                        // 停止Vosk识别
+                        voskRecognizer.stop();
+                        
+                        isSpeechInputActive.value = false;
+                    };
+                    
+                    // 开始录音
+                    mediaRecorder.start();
+                    isSpeechInputActive.value = true;
+                    
+                } catch (error) {
+                    console.error('语音输入错误:', error);
+                    isSpeechInputActive.value = false;
+                    
+                    if (error.name === 'NotAllowedError') {
+                        alert('语音识别权限被拒绝，请在浏览器设置中允许使用麦克风');
+                    } else {
+                        alert('语音输入启动失败，请稍后重试');
+                    }
+                }
+            };
+            
+            // 语音输出配置
+            const voiceService = 'python'; // 可选值: 'browser' (浏览器原生), 'fish' (Fish Speech), 'python' (Python API)
+            
+            // 语音输出功能 - 使用浏览器原生API
+            const playSpeechWithBrowser = (text) => {
+                // 停止正在播放的语音
+                if (isSpeechOutputActive.value && utterance) {
+                    window.speechSynthesis.cancel();
+                    isSpeechOutputActive.value = false;
+                    return;
+                }
+                
+                // 检查浏览器支持
+                if (!window.speechSynthesis) {
+                    alert('您的浏览器不支持语音合成功能');
+                    return;
+                }
+                
+                // 创建语音合成实例
+                utterance = new SpeechSynthesisUtterance(text);
+                utterance.lang = 'zh-CN'; // 设置为中文
+                utterance.rate = 1.0; // 语速
+                utterance.pitch = 1.0; // 音调
+                utterance.volume = 1.0; // 音量
+                
+                // 语音播放开始
+                utterance.onstart = () => {
+                    isSpeechOutputActive.value = true;
+                };
+                
+                // 语音播放结束
+                utterance.onend = () => {
+                    isSpeechOutputActive.value = false;
+                };
+                
+                // 语音播放错误
+                utterance.onerror = (event) => {
+                    console.error('语音播放错误:', event.error);
+                    isSpeechOutputActive.value = false;
+                };
+                
+                // 开始播放
+                window.speechSynthesis.speak(utterance);
+            };
+            
+            // 语音输出功能 - 使用Fish Speech API
+            const playSpeechWithFish = async (text) => {
+                // 停止当前正在播放的语音
+                if (isSpeechOutputActive.value) {
+                    if (window.currentAudio) {
+                        window.currentAudio.pause();
+                        window.currentAudio = null;
+                    }
+                    isSpeechOutputActive.value = false;
+                    return;
+                }
+                
+                try {
+                    // 设置为正在播放状态
+                    isSpeechOutputActive.value = true;
+                    
+                    // 调用Fish Speech HTTP API
+                    const response = await fetch('http://localhost:8000/v1/tts', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({
+                            text: text,
+                            format: 'wav', // 音频格式
+                            normalize: true, // 规范化文本（提高数字稳定性）
+                            chunk_length: 200, // 文本分块长度
+                            reference_id: null, // 参考ID（使用默认音色）
+                            streaming: false // 非流式输出
+                        })
+                    });
+                    
+                    if (!response.ok) {
+                        throw new Error('语音合成服务调用失败');
+                    }
+                    
+                    // 获取音频Blob
+                    const audioBlob = await response.blob();
+                    
+                    // 创建Audio对象并播放
+                    const audioUrl = URL.createObjectURL(audioBlob);
+                    window.currentAudio = new Audio(audioUrl);
+                    
+                    // 音频播放结束事件
+                    window.currentAudio.onended = () => {
+                        isSpeechOutputActive.value = false;
+                        URL.revokeObjectURL(audioUrl); // 释放资源
+                    };
+                    
+                    // 音频播放错误事件
+                    window.currentAudio.onerror = (error) => {
+                        console.error('音频播放错误:', error);
+                        isSpeechOutputActive.value = false;
+                        URL.revokeObjectURL(audioUrl);
+                    };
+                    
+                    // 开始播放
+                    await window.currentAudio.play();
+                    
+                } catch (error) {
+                    console.error('语音合成错误:', error);
+                    isSpeechOutputActive.value = false;
+                    alert('语音合成失败，请确保Fish Speech API服务器已启动并运行在8000端口');
+                }
+            };
+            
+            // 语音输出功能 - 使用Python API
+            const playSpeechWithPython = async (text) => {
+                // 停止当前正在播放的语音
+                if (isSpeechOutputActive.value) {
+                    if (window.currentAudio) {
+                        window.currentAudio.pause();
+                        window.currentAudio = null;
+                    }
+                    isSpeechOutputActive.value = false;
+                    return;
+                }
+                
+                try {
+                    // 设置为正在播放状态
+                    isSpeechOutputActive.value = true;
+                    
+                    // 调用Python API
+                    const response = await fetch('http://localhost:5000/api/text-to-speech', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({
+                            text: text,
+                            voice: 'zh-CN-XiaoxiaoNeural'
+                        })
+                    });
+                    
+                    if (!response.ok) {
+                        throw new Error('语音合成服务调用失败');
+                    }
+                    
+                    // 获取音频Blob
+                    const audioBlob = await response.blob();
+                    
+                    // 创建Audio对象并播放
+                    const audioUrl = URL.createObjectURL(audioBlob);
+                    window.currentAudio = new Audio(audioUrl);
+                    
+                    // 音频播放结束事件
+                    window.currentAudio.onended = () => {
+                        isSpeechOutputActive.value = false;
+                        URL.revokeObjectURL(audioUrl); // 释放资源
+                    };
+                    
+                    // 音频播放错误事件
+                    window.currentAudio.onerror = (error) => {
+                        console.error('音频播放错误:', error);
+                        isSpeechOutputActive.value = false;
+                        URL.revokeObjectURL(audioUrl);
+                    };
+                    
+                    // 开始播放
+                    await window.currentAudio.play();
+                    
+                } catch (error) {
+                    console.error('语音合成错误:', error);
+                    isSpeechOutputActive.value = false;
+                    alert('语音合成失败，请确保Python API服务器已启动并运行在5000端口');
+                }
+            };
+            
+            // 根据配置选择使用哪种语音服务
+            const playSpeech = (text) => {
+                switch(voiceService) {
+                    case 'fish':
+                        return playSpeechWithFish(text);
+                    case 'python':
+                        return playSpeechWithPython(text);
+                    case 'browser':
+                    default:
+                        return playSpeechWithBrowser(text);
+                }
+            };
+            
+            // 使用Python API进行语音识别
+            const recognizeSpeechWithPython = async () => {
+                try {
+                    // 设置为正在录音状态
+                    isSpeechInputActive.value = true;
+                    
+                    // 调用Python API
+                    const response = await fetch('http://localhost:5000/api/speech-to-text', {
+                        method: 'POST'
+                    });
+                    
+                    if (!response.ok) {
+                        throw new Error('语音识别服务调用失败');
+                    }
+                    
+                    const result = await response.json();
+                    
+                    if (result.text) {
+                        // 根据目标输入框更新内容
+                        if (currentSpeechInputTarget.value === 'center') {
+                            centerInput.value = result.text;
+                        } else if (currentSpeechInputTarget.value === 'left') {
+                            leftInput.value = result.text;
+                        }
+                        return result.text;
+                    }
+                    
+                    throw new Error('未识别到有效语音内容');
+                    
+                } catch (error) {
+                    console.error('语音识别错误:', error);
+                    alert('语音识别失败，请确保Python API服务器已启动并运行在5000端口');
+                    return null;
+                } finally {
+                    isSpeechInputActive.value = false;
+                }
+            };
+            
+            const startNewConversation = () => {
+                messages.value = [];
+                initChat();
+                memoryId.value = Date.now().toString();
+                if(windowWidth.value < 768) isSidebarOpen.value = false;
+            };
+
+            // 跳转到健康档案页面
+            const goToHealthRecord = () => {
+                window.location.replace('health_record.html');
+            };
+
+            // 跳转到登录页面
+            const goToLogin = () => {
+                window.location.replace('login.html');
+            };
+
+            // 跳转到注册页面
+            const goToRegister = () => {
+                window.location.replace('register.html');
+            };
+
+            // 跳转到知识库页面
+            const goToKnowledgeBase = () => {
+                window.location.replace('knowledge_base.html');
+            };
+
+            onMounted(() => {
+                initChat();
+                if (windowWidth.value < 768) isSidebarOpen.value = false;
+            });
+
+            return {
+                messages, centerInput, footerInput, isLoading, isSidebarOpen, windowWidth,
+                chatContainer, footerTextarea, toggleSidebar, sendCenterMessage, 
+                sendFooterMessage, stopResponse, adjustTextareaHeight, startNewConversation, 
+                fillCenterInput, formattedContent, goToHealthRecord, goToLogin, goToRegister, goToKnowledgeBase,
+                // 语音输入相关
+                isSpeechInputActive, toggleSpeechInput,
+                // 语音输出相关
+                isSpeechOutputActive, playSpeech
+            };
+        }
+    }).mount('#app');
+</script>
+</body>
+</html>

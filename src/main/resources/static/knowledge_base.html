@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>糖尿病知识库 - 糖尿病健康管理软件</title>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- 配置 Tailwind 主题颜色 - 医疗健康风格的青绿色调 -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#f0fdfa',
+                            100: '#ccfbf1',
+                            600: '#0d9488', // Teal-600
+                            700: '#0f766e', // Teal-700
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- 引入图标库 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: #f9fafb;
+            margin: 0;
+            padding: 0;
+        }
+
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #9ca3af; }
+
+        .knowledge-card {
+            transition: all 0.3s ease;
+        }
+        .knowledge-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+        }
+    </style>
+</head>
+<body>
+<div class="min-h-screen bg-gray-50">
+    <!-- 顶部导航栏 -->
+    <header class="bg-white shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center">
+                    <div class="flex-shrink-0 flex items-center">
+                        <i class="fas fa-heart-pulse text-teal-600 text-2xl mr-2"></i>
+                        <span class="font-bold text-xl text-gray-800">糖尿病健康管理软件</span>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <button onclick="window.location.replace('index.html')" class="px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100 rounded-lg transition-colors">
+                        <i class="fas fa-home mr-1"></i> 首页
+                    </button>
+                    <button onclick="window.location.replace('health_record.html')" class="px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100 rounded-lg transition-colors">
+                        <i class="fas fa-user mr-1"></i> 我的健康档案
+                    </button>
+                    <button onclick="window.location.replace('login.html')" class="px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100 rounded-lg transition-colors">
+                        登录
+                    </button>
+                    <button onclick="window.location.replace('register.html')" class="px-4 py-2 text-sm font-medium text-white bg-teal-600 hover:bg-teal-700 rounded-lg transition-colors shadow-sm">
+                        注册
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主要内容 -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <!-- 页面标题 -->
+        <div class="text-center mb-12">
+            <h1 class="text-3xl font-bold text-gray-800 mb-2">糖尿病知识库</h1>
+            <p class="text-gray-500">探索糖尿病相关的专业知识，帮助您更好地管理健康</p>
+        </div>
+
+        <!-- 搜索框 -->
+        <div class="max-w-2xl mx-auto mb-12">
+            <div class="relative">
+                <input 
+                    type="text" 
+                    id="searchInput"
+                    placeholder="搜索知识库... 例如：血糖控制、饮食建议"
+                    class="w-full px-4 py-3 pl-10 pr-4 rounded-lg border border-gray-300 focus:ring-2 focus:ring-teal-500 focus:border-transparent shadow-sm"
+                >
+                <div class="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400">
+                    <i class="fas fa-search"></i>
+                </div>
+            </div>
+        </div>
+
+        <!-- 知识库分类 -->
+        <div class="mb-10">
+            <h2 class="text-2xl font-bold text-gray-800 mb-6">知识分类</h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <!-- 分类卡片 1 -->
+                <div class="bg-white rounded-xl shadow-md p-6 border border-gray-100 knowledge-card">
+                    <div class="w-12 h-12 rounded-full bg-teal-100 flex items-center justify-center text-teal-600 mb-4">
+                        <i class="fas fa-book-medical text-xl"></i>
+                    </div>
+                    <h3 class="text-xl font-semibold text-gray-800 mb-2">糖尿病基础知识</h3>
+                    <p class="text-gray-500 mb-4">了解糖尿病的类型、病因、症状和诊断方法</p>
+                    <button onclick="filterKnowledge('basic')" class="text-teal-600 hover:text-teal-700 font-medium flex items-center">
+                        查看详情 <i class="fas fa-arrow-right ml-2"></i>
+                    </button>
+                </div>
+
+                <!-- 分类卡片 2 -->
+                <div class="bg-white rounded-xl shadow-md p-6 border border-gray-100 knowledge-card">
+                    <div class="w-12 h-12 rounded-full bg-teal-100 flex items-center justify-center text-teal-600 mb-4">
+                        <i class="fas fa-utensils text-xl"></i>
+                    </div>
+                    <h3 class="text-xl font-semibold text-gray-800 mb-2">饮食与营养</h3>
+                    <p class="text-gray-500 mb-4">掌握糖尿病患者的饮食原则和营养搭配技巧</p>
+                    <button onclick="filterKnowledge('diet')" class="text-teal-600 hover:text-teal-700 font-medium flex items-center">
+                        查看详情 <i class="fas fa-arrow-right ml-2"></i>
+                    </button>
+                </div>
+
+                <!-- 分类卡片 3 -->
+                <div class="bg-white rounded-xl shadow-md p-6 border border-gray-100 knowledge-card">
+                    <div class="w-12 h-12 rounded-full bg-teal-100 flex items-center justify-center text-teal-600 mb-4">
+                        <i class="fas fa-pills text-xl"></i>
+                    </div>
+                    <h3 class="text-xl font-semibold text-gray-800 mb-2">药物治疗</h3>
+                    <p class="text-gray-500 mb-4">了解糖尿病相关药物的使用方法和注意事项</p>
+                    <button onclick="filterKnowledge('medication')" class="text-teal-600 hover:text-teal-700 font-medium flex items-center">
+                        查看详情 <i class="fas fa-arrow-right ml-2"></i>
+                    </button>
+                </div>
+
+                <!-- 分类卡片 4 -->
+                <div class="bg-white rounded-xl shadow-md p-6 border border-gray-100 knowledge-card">
+                    <div class="w-12 h-12 rounded-full bg-teal-100 flex items-center justify-center text-teal-600 mb-4">
+                        <i class="fas fa-person-running text-xl"></i>
+                    </div>
+                    <h3 class="text-xl font-semibold text-gray-800 mb-2">运动与生活方式</h3>
+                    <p class="text-gray-500 mb-4">学习适合糖尿病患者的运动方案和生活调理</p>
+                    <button onclick="filterKnowledge('exercise')" class="text-teal-600 hover:text-teal-700 font-medium flex items-center">
+                        查看详情 <i class="fas fa-arrow-right ml-2"></i>
+                    </button>
+                </div>
+
+                <!-- 分类卡片 5 -->
+                <div class="bg-white rounded-xl shadow-md p-6 border border-gray-100 knowledge-card">
+                    <div class="w-12 h-12 rounded-full bg-teal-100 flex items-center justify-center text-teal-600 mb-4">
+                        <i class="fas fa-shield-heart text-xl"></i>
+                    </div>
+                    <h3 class="text-xl font-semibold text-gray-800 mb-2">并发症预防</h3>
+                    <p class="text-gray-500 mb-4">了解糖尿病并发症的早期信号和预防措施</p>
+                    <button onclick="filterKnowledge('complication')" class="text-teal-600 hover:text-teal-700 font-medium flex items-center">
+                        查看详情 <i class="fas fa-arrow-right ml-2"></i>
+                    </button>
+                </div>
+
+                <!-- 分类卡片 6 -->
+                <div class="bg-white rounded-xl shadow-md p-6 border border-gray-100 knowledge-card">
+                    <div class="w-12 h-12 rounded-full bg-teal-100 flex items-center justify-center text-teal-600 mb-4">
+                        <i class="fas fa-stethoscope text-xl"></i>
+                    </div>
+                    <h3 class="text-xl font-semibold text-gray-800 mb-2">血糖监测</h3>
+                    <p class="text-gray-500 mb-4">掌握血糖监测的方法、频率和结果解读</p>
+                    <button onclick="filterKnowledge('monitoring')" class="text-teal-600 hover:text-teal-700 font-medium flex items-center">
+                        查看详情 <i class="fas fa-arrow-right ml-2"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 知识库内容 -->
+        <div class="mb-12">
+            <h2 class="text-2xl font-bold text-gray-800 mb-6">知识详情</h2>
+            <div id="knowledgeContent" class="space-y-6">
+                <!-- 知识卡片 1 -->
+                <div class="bg-white rounded-xl shadow-md p-6 border border-gray-100 knowledge-card" data-category="basic">
+                    <h3 class="text-xl font-semibold text-gray-800 mb-3">糖尿病的类型</h3>
+                    <div class="text-gray-600 space-y-3">
+                        <p><strong>1型糖尿病：</strong>由于胰岛β细胞破坏，导致胰岛素绝对缺乏。通常在青少年时期发病，需要终身注射胰岛素。</p>
+                        <p><strong>2型糖尿病：</strong>由于胰岛素抵抗和/或胰岛素分泌不足。通常在成年人中发病，与生活方式和遗传因素有关。</p>
+                        <p><strong>妊娠期糖尿病：</strong>在怀孕期间发生的糖代谢异常，通常在产后恢复正常，但增加未来患2型糖尿病的风险。</p>
+                        <p><strong>特殊类型糖尿病：</strong>由其他疾病或药物引起的糖尿病，如胰腺疾病、内分泌疾病等。</p>
+                    </div>
+                </div>
+
+                <!-- 知识卡片 2 -->
+                <div class="bg-white rounded-xl shadow-md p-6 border border-gray-100 knowledge-card" data-category="basic">
+                    <h3 class="text-xl font-semibold text-gray-800 mb-3">糖尿病的常见症状</h3>
+                    <div class="text-gray-600 space-y-3">
+                        <p><strong>三多一少：</strong>多饮、多食、多尿、体重减轻。</p>
+                        <p><strong>其他症状：</strong>疲劳乏力、视力模糊、伤口愈合缓慢、反复感染、皮肤瘙痒等。</p>
+                        <p><strong>注意：</strong>2型糖尿病早期可能没有明显症状，因此定期体检非常重要。</p>
+                    </div>
+                </div>
+
+                <!-- 知识卡片 3 -->
+                <div class="bg-white rounded-xl shadow-md p-6 border border-gray-100 knowledge-card" data-category="diet">
+                    <h3 class="text-xl font-semibold text-gray-800 mb-3">糖尿病患者的饮食原则</h3>
+                    <div class="text-gray-600 space-y-3">
+                        <p><strong>控制总热量：</strong>根据个人情况计算每日所需热量，维持合理体重。</p>
+                        <p><strong>合理分配碳水化合物：</strong>选择低GI值（升糖指数）的食物，如全谷物、蔬菜、豆类等。</p>
+                        <p><strong>适量蛋白质：</strong>选择优质蛋白质，如鱼、鸡肉、鸡蛋、豆制品等。</p>
+                        <p><strong>健康脂肪：</strong>选择不饱和脂肪酸，如橄榄油、坚果、鱼油等，限制饱和脂肪和反式脂肪的摄入。</p>
+                        <p><strong>高纤维：</strong>增加膳食纤维的摄入，有助于控制血糖和胆固醇。</p>
+                        <p><strong>定时定量：</strong>规律进餐，避免暴饮暴食。</p>
+                    </div>
+                </div>
+
+                <!-- 知识卡片 4 -->
+                <div class="bg-white rounded-xl shadow-md p-6 border border-gray-100 knowledge-card" data-category="medication">
+                    <h3 class="text-xl font-semibold text-gray-800 mb-3">糖尿病常用药物</h3>
+                    <div class="text-gray-600 space-y-3">
+                        <p><strong>口服降糖药：</strong></p>
+                        <ul class="list-disc pl-5 space-y-1">
+                            <li>二甲双胍：改善胰岛素抵抗，减少肝脏葡萄糖输出</li>
+                            <li>磺脲类：刺激胰岛β细胞分泌胰岛素</li>
+                            <li>格列奈类：快速作用的胰岛素促泌剂</li>
+                            <li>α-糖苷酶抑制剂：延缓碳水化合物的吸收</li>
+                            <li>DPP-4抑制剂：增加胰岛素分泌，减少胰高血糖素分泌</li>
+                            <li>SGLT-2抑制剂：促进尿糖排泄</li>
+                            <li>GLP-1受体激动剂：增加胰岛素分泌，抑制食欲</li>
+                        </ul>
+                        <p><strong>胰岛素：</strong>用于1型糖尿病和部分2型糖尿病患者，根据作用时间分为短效、中效、长效和预混胰岛素。</p>
+                    </div>
+                </div>
+
+                <!-- 知识卡片 5 -->
+                <div class="bg-white rounded-xl shadow-md p-6 border border-gray-100 knowledge-card" data-category="exercise">
+                    <h3 class="text-xl font-semibold text-gray-800 mb-3">糖尿病患者的运动建议</h3>
+                    <div class="text-gray-600 space-y-3">
+                        <p><strong>运动类型：</strong></p>
+                        <ul class="list-disc pl-5 space-y-1">
+                            <li>有氧运动：如散步、慢跑、游泳、骑自行车等，每周至少150分钟</li>
+                            <li>力量训练：如举重、弹力带训练等，每周2-3次</li>
+                            <li>灵活性训练：如瑜伽、太极等，有助于改善关节活动度</li>
+                        </ul>
+                        <p><strong>运动注意事项：</strong></p>
+                        <ul class="list-disc pl-5 space-y-1">
+                            <li>运动前后监测血糖</li>
+                            <li>随身携带糖果或饼干，预防低血糖</li>
+                            <li>避免在空腹或胰岛素作用高峰期运动</li>
+                            <li>穿着舒适的鞋袜，注意足部保护</li>
+                            <li>有严重并发症的患者应在医生指导下运动</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- 知识卡片 6 -->
+                <div class="bg-white rounded-xl shadow-md p-6 border border-gray-100 knowledge-card" data-category="complication">
+                    <h3 class="text-xl font-semibold text-gray-800 mb-3">糖尿病常见并发症</h3>
+                    <div class="text-gray-600 space-y-3">
+                        <p><strong>微血管并发症：</strong></p>
+                        <ul class="list-disc pl-5 space-y-1">
+                            <li>糖尿病视网膜病变：可能导致失明</li>
+                            <li>糖尿病肾病：可能导致肾功能衰竭</li>
+                            <li>糖尿病神经病变：可能导致感觉异常、疼痛或麻木</li>
+                        </ul>
+                        <p><strong>大血管并发症：</strong></p>
+                        <ul class="list-disc pl-5 space-y-1">
+                            <li>冠心病：增加心肌梗死的风险</li>
+                            <li>脑血管疾病：增加中风的风险</li>
+                            <li>外周血管疾病：可能导致下肢缺血、溃疡或坏疽</li>
+                        </ul>
+                        <p><strong>预防措施：</strong>控制血糖、血压和血脂，定期体检，保持健康的生活方式。</p>
+                    </div>
+                </div>
+
+                <!-- 知识卡片 7 -->
+                <div class="bg-white rounded-xl shadow-md p-6 border border-gray-100 knowledge-card" data-category="monitoring">
+                    <h3 class="text-xl font-semibold text-gray-800 mb-3">血糖监测指南</h3>
+                    <div class="text-gray-600 space-y-3">
+                        <p><strong>监测频率：</strong></p>
+                        <ul class="list-disc pl-5 space-y-1">
+                            <li>1型糖尿病：每天多次监测，包括空腹、餐前、餐后和睡前</li>
+                            <li>2型糖尿病：根据治疗方案和血糖控制情况而定，通常每周数次</li>
+                        </ul>
+                        <p><strong>目标血糖值：</strong></p>
+                        <ul class="list-disc pl-5 space-y-1">
+                            <li>空腹血糖：4.4-7.0 mmol/L</li>
+                            <li>餐后2小时血糖：&lt; 10.0 mmol/L</li>
+                            <li>糖化血红蛋白：&lt; 7.0%</li>
+                        </ul>
+                        <p><strong>注意事项：</strong>正确使用血糖仪，定期校准，保持手部清洁，记录监测结果。</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- 底部信息 -->
+    <footer class="bg-white border-t border-gray-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+            <div class="flex flex-col md:flex-row justify-between items-center">
+                <div class="mb-4 md:mb-0">
+                    <div class="flex items-center">
+                        <i class="fas fa-heart-pulse text-teal-600 mr-2"></i>
+                        <span class="font-bold text-gray-800">糖尿病健康管理软件</span>
+                    </div>
+                    <p class="text-gray-500 text-sm mt-1">为您的健康保驾护航</p>
+                </div>
+                <div class="flex space-x-6">
+                    <a href="#" class="text-gray-400 hover:text-gray-500">
+                        <i class="fas fa-question-circle"></i> 帮助中心
+                    </a>
+                    <a href="#" class="text-gray-400 hover:text-gray-500">
+                        <i class="fas fa-file-alt"></i> 隐私政策
+                    </a>
+                    <a href="#" class="text-gray-400 hover:text-gray-500">
+                        <i class="fas fa-phone"></i> 联系我们
+                    </a>
+                </div>
+            </div>
+            <div class="mt-8 border-t border-gray-200 pt-8 text-center text-gray-500 text-sm">
+                <p>© 2026 糖尿病健康管理软件 版权所有</p>
+            </div>
+        </div>
+    </footer>
+</div>
+
+<script>
+    // 搜索功能
+    document.getElementById('searchInput').addEventListener('input', function(e) {
+        const searchTerm = e.target.value.toLowerCase();
+        const knowledgeCards = document.querySelectorAll('#knowledgeContent > div');
+        
+        knowledgeCards.forEach(card => {
+            const content = card.textContent.toLowerCase();
+            if (content.includes(searchTerm)) {
+                card.style.display = 'block';
+            } else {
+                card.style.display = 'none';
+            }
+        });
+    });
+
+    // 分类筛选功能
+    function filterKnowledge(category) {
+        const knowledgeCards = document.querySelectorAll('#knowledgeContent > div');
+        
+        knowledgeCards.forEach(card => {
+            if (category === 'all' || card.dataset.category === category) {
+                card.style.display = 'block';
+            } else {
+                card.style.display = 'none';
+            }
+        });
+    }
+</script>
+</body>
+</html>

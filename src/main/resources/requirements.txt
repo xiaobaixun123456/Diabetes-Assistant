@@ -1,0 +1,15 @@
+# 语音完美sf.py依赖项
+# 安装命令：pip install -r requirements.txt
+
+# 核心依赖
+pygame
+edge_tts
+langchain-ollama
+langchain-core
+pyaudio
+requests
+vosk
+
+# 可选依赖（根据LLM类型选择）
+# ollama 客户端（如果使用本地Ollama）
+# 硅基流动SDK（如果使用硅基流动API）

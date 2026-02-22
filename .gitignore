@@ -1,0 +1,8 @@
+src/main/resources/static/vosk-model-cn-0.22/
+src/main/resources/static/vosk-model-cn-0.22/
+
+target/
+*.raw
+*.mdl
+*.carp
+*.fst
